@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FluxoMEI — Gestão PF/PJ e Cobrança Pix</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-content">
+      <div>
+        <h1>Fluxo<span>MEI</span></h1>
+        <p class="subtitle">Separação PF/PJ, controle do teto MEI e cobrança Pix sem burocracia</p>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-demo" class="btn btn-secondary" type="button">Carregar Dados Demo</button>
+        <button id="btn-csv" class="btn btn-secondary" type="button">Exportar CSV</button>
+        <button id="btn-limpar" class="btn btn-danger" type="button">Limpar Tudo</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Resumo Financeiro -->
+    <section class="cards-grid">
+      <div class="card card-pj">
+        <span class="card-label">Caixa da Empresa (PJ)</span>
+        <strong id="saldo-pj" class="card-value">R$ 0,00</strong>
+        <small>Disponível para custos do negócio</small>
+      </div>
+
+      <div class="card card-pf">
+        <span class="card-label">Carteira Pessoal (PF)</span>
+        <strong id="saldo-pf" class="card-value">R$ 0,00</strong>
+        <small>Seu pró-labore e gastos pessoais</small>
+      </div>
+
+      <div class="card card-tax">
+        <span class="card-label">Reserva Sugerida (Imposto DAS)</span>
+        <strong id="reserva-das" class="card-value">R$ 0,00</strong>
+        <small>6% das entradas PJ reservados</small>
+      </div>
+    </section>
+
+    <!-- Termômetro do Limite Anual MEI -->
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Termômetro do Limite Anual MEI (R$ 81.000,00)</h2>
+        <span id="texto-mei" class="badge">0% utilizado</span>
+      </div>
+      <div class="progress-track">
+        <div id="barra-mei" class="progress-fill" style="width: 0%"></div>
+      </div>
+      <p id="alerta-mei" class="helper-text">Registre suas receitas PJ para acompanhar o limite legal do MEI.</p>
+    </section>
+
+    <!-- Grid Principal: Lançamentos e Gerador Pix -->
+    <section class="two-columns">
+      <!-- Coluna 1: Novo Lançamento -->
+      <div class="panel">
+        <h2>Registrar Movimentação</h2>
+        <form id="form-transacao" class="form-stack">
+          <label>
+            Descrição
+            <input type="text" id="desc" placeholder="Ex: Criação de site, Mercado, Internet..." required />
+          </label>
+
+          <div class="form-row">
+            <label>
+              Valor (R$)
+              <input type="number" id="valor" step="0.01" min="0.01" placeholder="150.00" required />
+            </label>
+
+            <label>
+              Tipo
+              <select id="tipo">
+                <option value="entrada">Entrada (+)</option>
+                <option value="saida">Saída (-)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="form-row">
+            <label>
+              Conta (Esfera)
+              <select id="esfera">
+                <option value="pj">Empresa (PJ)</option>
+                <option value="pf">Pessoal (PF)</option>
+              </select>
+            </label>
+
+            <label>
+              Categoria
+              <select id="categoria">
+                <option value="Serviços/Vendas">Serviços / Vendas</option>
+                <option value="Pró-labore">Transferência Pró-labore</option>
+                <option value="Equipamentos/Software">Equipamentos / Software</option>
+                <option value="Alimentação/Casa">Alimentação / Casa</option>
+                <option value="Impostos">Impostos (DAS)</option>
+              </select>
+            </label>
+          </div>
+
+          <button type="submit" class="btn btn-primary">Salvar Lançamento</button>
+        </form>
+      </div>
+
+      <!-- Coluna 2: Gerador de Cobrança Pix (Padrão BACEN EMV) -->
+      <div class="panel">
+        <h2>Gerador de Cobrança Pix (Padrão BACEN)</h2>
+        <form id="form-pix" class="form-stack">
+          <div class="form-row">
+            <label>
+              Sua Chave Pix
+              <input type="text" id="pix-chave" placeholder="CPF, CNPJ, E-mail ou Telefone" required />
+            </label>
+            <label>
+              Valor da Cobrança (R$)
+              <input type="number" id="pix-valor" step="0.01" min="1.00" placeholder="250.00" required />
+            </label>
+          </div>
+
+          <div class="form-row">
+            <label>
+              Nome do Recebedor
+              <input type="text" id="pix-nome" maxlength="25" placeholder="Seu Nome ou Empresa" required />
+            </label>
+            <label>
+              Cidade
+              <input type="text" id="pix-cidade" maxlength="15" placeholder="Fortaleza" required />
+            </label>
+          </div>
+
+          <label>
+            Identificação do Serviço / Cliente
+            <input type="text" id="pix-desc" placeholder="Ex: Design de Logo - Cliente João" required />
+          </label>
+
+          <button type="submit" class="btn btn-primary">Gerar Pix Copia e Cola</button>
+        </form>
+
+        <div id="pix-resultado" class="pix-box hidden">
+          <label>Código Pix Copia e Cola (Válido nos apps bancários):</label>
+          <textarea id="pix-codigo" rows="3" readonly></textarea>
+          <button id="btn-copiar-pix" class="btn btn-secondary" type="button">Copiar Código Pix</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cobranças Pix Emitidas + Planejador de Reserva -->
+    <section class="two-columns">
+      <div class="panel">
+        <h2>Controle de Cobranças Emitidas</h2>
+        <p class="helper-text">Ao marcar como "Pago", o valor entra automaticamente no seu Caixa PJ.</p>
+        <div id="lista-cobrancas" class="list-stack"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Planejador de Reserva de Emergência</h2>
+        <form id="form-meta" class="form-stack">
+          <label>
+            Objetivo da Reserva
+            <input type="text" id="meta-nome" placeholder="Ex: 6 meses de custos fixos" required />
+          </label>
+          <div class="form-row">
+            <label>
+              Valor Alvo (R$)
+              <input type="number" id="meta-valor" min="100" step="50" placeholder="6000" required />
+            </label>
+            <label>
+              Aporte Mensal (R$)
+              <input type="number" id="meta-mensal" min="10" step="10" placeholder="500" required />
+            </label>
+          </div>
+          <button type="submit" class="btn btn-secondary">Calcular Prazo</button>
+        </form>
+        <div id="meta-resultado" class="meta-box">
+          Preencha os campos acima para calcular em quantos meses você atinge sua meta de segurança financeira.
+        </div>
+        <small class="disclaimer">*Simulação matemática linear sem promessa de rentabilidade financeira.</small>
+      </div>
+    </section>
+
+    <!-- Extrato Geral -->
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Extrato Detalhado (PF e PJ)</h2>
+        <select id="filtro-esfera" class="filter-select">
+          <option value="todos">Todas as contas</option>
+          <option value="pj">Somente Empresa (PJ)</option>
+          <option value="pf">Somente Pessoal (PF)</option>
+        </select>
+      </div>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Descrição</th>
+              <th>Conta</th>
+              <th>Categoria</th>
+              <th>Valor</th>
+              <th>Ação</th>
+            </tr>
+          </thead>
+          <tbody id="tabela-extrato"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>FluxoMEI — Projeto desenvolvido para o Hack Brasil 2026 | Licença MIT</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
